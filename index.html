@@ -826,7 +826,7 @@
               </div>
               <div class="image-url-fallback">
                 <span>Ou cole uma URL direta da foto:</span>
-                <input type="url" id="propImageUrl" placeholder="https://exemplo.com/foto.jpg">
+                <input type="text" id="propImageUrl" placeholder="https://exemplo.com/foto.jpg">
               </div>
             </div>
 
@@ -874,21 +874,27 @@
               <label>Foto Oficial do Empreendimento *</label>
               <div class="edit-photo-container">
                 <div class="edit-photo-preview-box">
-                  <img id="editImagePreview" src="" alt="Foto atual do imóvel">
+                  <img id="editImagePreview" src="" alt="Foto atual do imóvel" onerror="this.src='cartaofrente.jpeg'">
                 </div>
                 <div class="edit-photo-actions">
-                  <label for="editPropImageFile" class="btn btn-gold-liquid btn-upload-photo">
-                    <i class="fa-solid fa-camera"></i>
-                    <span>Fazer Upload de Nova Foto</span>
-                  </label>
-                  <input type="file" id="editPropImageFile" accept="image/*" class="file-hidden-input">
-                  <p class="edit-photo-hint">Clique no botão para escolher uma nova foto da galeria do seu celular ou do computador.</p>
+                  <div class="edit-photo-btn-row">
+                    <label for="editPropImageFile" class="btn btn-gold-liquid btn-upload-photo">
+                      <i class="fa-solid fa-camera"></i>
+                      <span>Fazer Upload de Nova Foto</span>
+                    </label>
+                    <button type="button" class="btn btn-glass btn-remove-edit-photo" id="btnRemoveEditPhoto" title="Remover foto atual e usar imagem padrão">
+                      <i class="fa-solid fa-trash"></i>
+                      <span>Remover Foto</span>
+                    </button>
+                  </div>
+                  <input type="file" id="editPropImageFile" accept="image/*" style="display: none;">
+                  <p class="edit-photo-hint">Clique para escolher uma nova foto do celular/computador ou remova a foto atual.</p>
                   <div id="editPhotoStatus" class="photo-status-alert" style="display: none;">
-                    <i class="fa-solid fa-circle-check"></i> Nova foto carregada! Lembre-se de salvar.
+                    <i class="fa-solid fa-circle-check"></i> <span id="editPhotoStatusText">Nova foto carregada! Lembre-se de salvar.</span>
                   </div>
                   <div class="image-url-fallback">
                     <span>Ou informe uma URL direta da foto:</span>
-                    <input type="url" id="editPropImageUrl" placeholder="https://exemplo.com/nova-foto.jpg">
+                    <input type="text" id="editPropImageUrl" placeholder="https://exemplo.com/nova-foto.jpg">
                   </div>
                 </div>
               </div>

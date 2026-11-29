@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ========================================================================
   // Image Compression Helper (Ensures fast upload and storage)
   // ========================================================================
-  function compressImage(file, maxWidth = 1200, maxHeight = 900, quality = 0.82) {
+  function compressImage(file, maxWidth = 960, maxHeight = 720, quality = 0.78) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -499,7 +499,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ========================================================================
-  // 7. EDITAR IMÓVEL E FAZER UPLOAD DE FOTOS (NOVA FUNCIONALIDADE)
+  // 7. EDITAR IMÓVEL, REMOVER OU SUBSTITUIR FOTO
   // ========================================================================
   const editTab = document.getElementById('editTab');
   const editPropertyForm = document.getElementById('editPropertyForm');
@@ -507,11 +507,19 @@ document.addEventListener('DOMContentLoaded', () => {
   const editImagePreview = document.getElementById('editImagePreview');
   const editPropImageFile = document.getElementById('editPropImageFile');
   const editPhotoStatus = document.getElementById('editPhotoStatus');
+  const editPhotoStatusText = document.getElementById('editPhotoStatusText');
   const editPropImageUrl = document.getElementById('editPropImageUrl');
+  const btnRemoveEditPhoto = document.getElementById('btnRemoveEditPhoto');
   const btnCancelEdit = document.getElementById('btnCancelEdit');
   const btnCancelEditBottom = document.getElementById('btnCancelEditBottom');
 
   let currentEditUploadedImage = '';
+  let editPhotoAction = 'keep'; // 'keep' | 'upload' | 'url' | 'remove'
+
+  function showEditPhotoStatus(message) {
+    if (editPhotoStatusText) editPhotoStatusText.textContent = message;
+    if (editPhotoStatus) editPhotoStatus.style.display = 'flex';
+  }
 
   // Abrir tela de edição para um imóvel
   function openEditProperty(propId) {
@@ -535,8 +543,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Imagem atual e reset de estado de upload
     editImagePreview.src = prop.image || 'cartaofrente.jpeg';
-    editPropImageUrl.value = prop.image && !prop.image.startsWith('data:') ? prop.image : '';
+    editPropImageUrl.value = (prop.image && prop.image.startsWith('http')) ? prop.image : '';
     currentEditUploadedImage = '';
+    editPhotoAction = 'keep';
     if (editPropImageFile) editPropImageFile.value = '';
     if (editPhotoStatus) editPhotoStatus.style.display = 'none';
 
@@ -556,14 +565,44 @@ document.addEventListener('DOMContentLoaded', () => {
       if (file) {
         try {
           currentEditUploadedImage = await compressImage(file);
+          editPhotoAction = 'upload';
           editImagePreview.src = currentEditUploadedImage;
-          if (editPhotoStatus) {
-            editPhotoStatus.style.display = 'flex';
-          }
+          if (editPropImageUrl) editPropImageUrl.value = '';
+          showEditPhotoStatus('Nova foto carregada! Clique em Salvar para aplicar.');
         } catch (err) {
           alert('Erro ao carregar a foto selecionada. Tente outro arquivo.');
+        } finally {
+          editPropImageFile.value = '';
         }
       }
+    });
+  }
+
+  // Evento para URL digitada/colada manualmente
+  if (editPropImageUrl) {
+    editPropImageUrl.addEventListener('input', () => {
+      const val = editPropImageUrl.value.trim();
+      if (val) {
+        editPhotoAction = 'url';
+        currentEditUploadedImage = '';
+        editImagePreview.src = val;
+        showEditPhotoStatus('Nova URL de foto informada! Clique em Salvar para aplicar.');
+      } else if (editPhotoAction === 'url') {
+        editPhotoAction = 'keep';
+        if (editPhotoStatus) editPhotoStatus.style.display = 'none';
+      }
+    });
+  }
+
+  // Evento do botão REMOVER / DELETAR FOTO
+  if (btnRemoveEditPhoto) {
+    btnRemoveEditPhoto.addEventListener('click', () => {
+      editPhotoAction = 'remove';
+      currentEditUploadedImage = '';
+      if (editPropImageFile) editPropImageFile.value = '';
+      if (editPropImageUrl) editPropImageUrl.value = '';
+      editImagePreview.src = 'cartaofrente.jpeg';
+      showEditPhotoStatus('Foto removida (usará a imagem padrão). Clique em Salvar para confirmar.');
     });
   }
 
@@ -596,11 +635,21 @@ document.addEventListener('DOMContentLoaded', () => {
       const area = document.getElementById('editPropArea').value.trim();
       const tag = document.getElementById('editPropTag').value.trim();
       const featuresRaw = document.getElementById('editPropFeatures').value.trim();
-      const urlImage = editPropImageUrl.value.trim();
+      const urlImage = editPropImageUrl ? editPropImageUrl.value.trim() : '';
       const whatsappText = document.getElementById('editPropWhatsappText').value.trim();
 
-      // Determina a foto final: nova foto carregada > URL inserida > foto existente
-      const finalImage = currentEditUploadedImage || urlImage || existingProp.image || 'cartaofrente.jpeg';
+      // Determina a foto final conforme a ação escolhida
+      let finalImage = existingProp.image || 'cartaofrente.jpeg';
+      if (editPhotoAction === 'upload' && currentEditUploadedImage) {
+        finalImage = currentEditUploadedImage;
+      } else if (editPhotoAction === 'url' && urlImage) {
+        finalImage = urlImage;
+      } else if (editPhotoAction === 'remove') {
+        finalImage = 'cartaofrente.jpeg';
+      } else if (urlImage) {
+        finalImage = urlImage;
+      }
+
       const features = featuresRaw ? featuresRaw.split(',').map(f => f.trim()).filter(Boolean) : existingProp.features;
 
       const updatedData = {
@@ -616,23 +665,33 @@ document.addEventListener('DOMContentLoaded', () => {
         whatsappText: whatsappText || `Olá! Tenho interesse no imóvel ${title} que vi no site da VJA Imóveis.`
       };
 
-      // 1. Atualiza na lista de edições salvas no localStorage
-      const editedMap = JSON.parse(localStorage.getItem('vja_edited_properties') || '{}');
-      editedMap[id] = { ...(editedMap[id] || {}), ...updatedData };
-      localStorage.setItem('vja_edited_properties', JSON.stringify(editedMap));
+      // Salva no localStorage com tratamento de erro de cota (sem duplicar imagem base64)
+      try {
+        let customProps = JSON.parse(localStorage.getItem('vja_custom_properties') || '[]');
+        const customIdx = customProps.findIndex(p => p.id === id);
+        const editedMap = JSON.parse(localStorage.getItem('vja_edited_properties') || '{}');
 
-      // 2. Se for um imóvel customizado (adicionado pelo usuário), atualiza também no vja_custom_properties
-      let customProps = JSON.parse(localStorage.getItem('vja_custom_properties') || '[]');
-      const customIdx = customProps.findIndex(p => p.id === id);
-      if (customIdx !== -1) {
-        customProps[customIdx] = { ...customProps[customIdx], ...updatedData };
-        localStorage.setItem('vja_custom_properties', JSON.stringify(customProps));
+        if (customIdx !== -1) {
+          customProps[customIdx] = { ...customProps[customIdx], ...updatedData };
+          localStorage.setItem('vja_custom_properties', JSON.stringify(customProps));
+          if (editedMap[id]) {
+            delete editedMap[id];
+            localStorage.setItem('vja_edited_properties', JSON.stringify(editedMap));
+          }
+        } else {
+          editedMap[id] = { ...(editedMap[id] || {}), ...updatedData };
+          localStorage.setItem('vja_edited_properties', JSON.stringify(editedMap));
+        }
+      } catch (storageErr) {
+        alert('Não foi possível salvar a foto: o armazenamento local do navegador atingiu o limite. Tente uma imagem menor ou remova fotos antigas.');
+        console.error('Erro ao salvar no localStorage:', storageErr);
+        return;
       }
 
-      // 3. Atualiza no array em memória
+      // Atualiza no array em memória
       allProperties[propIndex] = { ...existingProp, ...updatedData };
 
-      // 4. Re-renderiza o site completo
+      // Re-renderiza o site completo
       renderProperties();
       updateCategoryCounts();
       renderManageList();

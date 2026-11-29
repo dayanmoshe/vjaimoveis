@@ -2038,9 +2038,17 @@ h1, h2, h3, h4 {
 }
 
 .edit-photo-actions {
+  position: relative;
   flex-grow: 1;
   display: flex;
   flex-direction: column;
+  gap: 10px;
+}
+
+.edit-photo-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
 }
 
@@ -2054,6 +2062,25 @@ h1, h2, h3, h4 {
   padding: 12px 24px;
   font-size: 0.92rem;
   border-radius: var(--radius-full);
+}
+
+.btn-remove-edit-photo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 11px 18px;
+  font-size: 0.88rem;
+  border-radius: var(--radius-full);
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.3);
+}
+
+.btn-remove-edit-photo:hover {
+  background: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.5);
+  color: #b91c1c;
 }
 
 .edit-photo-hint {
