@@ -207,6 +207,7 @@
           <button class="filter-btn" data-filter="centro-paulista">Centro & Paulista (<span id="countCentro">0</span>)</button>
           <button class="filter-btn" data-filter="barueri">Barueri (<span id="countBarueri">0</span>)</button>
           <button class="filter-btn" data-filter="osasco">Osasco (<span id="countOsasco">0</span>)</button>
+          <button class="filter-btn filter-btn-usados" data-filter="usados"><i class="fa-solid fa-house-chimney"></i> Imóveis Usados (<span id="countUsados">0</span>)</button>
         </div>
 
         <div class="search-actions-bar">
@@ -803,9 +804,18 @@
               </div>
             </div>
 
-            <div class="form-group">
-              <label for="propFeatures">Diferenciais (separados por vírgula)</label>
-              <input type="text" id="propFeatures" placeholder="Ex: Com Varanda, Vaga de Garagem, Perto do Metrô, Lazer Completo">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="propIsUsed">Condição do Imóvel *</label>
+                <select id="propIsUsed" required>
+                  <option value="false">Lançamento / Imóvel Novo</option>
+                  <option value="true">Imóvel Usado</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="propFeatures">Diferenciais (separados por vírgula)</label>
+                <input type="text" id="propFeatures" placeholder="Ex: Com Varanda, Vaga de Garagem, Perto do Metrô, Lazer Completo">
+              </div>
             </div>
 
             <!-- Upload da Imagem ou URL -->
@@ -945,9 +955,18 @@
               </div>
             </div>
 
-            <div class="form-group">
-              <label for="editPropFeatures">Diferenciais (separados por vírgula)</label>
-              <input type="text" id="editPropFeatures" placeholder="Ex: Com Varanda, Vaga, Lazer Completo">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="editPropIsUsed">Condição do Imóvel *</label>
+                <select id="editPropIsUsed" required>
+                  <option value="false">Lançamento / Imóvel Novo</option>
+                  <option value="true">Imóvel Usado</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="editPropFeatures">Diferenciais (separados por vírgula)</label>
+                <input type="text" id="editPropFeatures" placeholder="Ex: Com Varanda, Vaga, Lazer Completo">
+              </div>
             </div>
 
             <div class="form-group">

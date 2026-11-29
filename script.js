@@ -153,8 +153,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const isAdmin = sessionStorage.getItem('vja_admin_logged') === 'true';
 
     const filtered = allProperties.filter(prop => {
-      const matchesCategory = (activeFilter === 'all' || prop.category === activeFilter);
-      const searchTarget = `${prop.title} ${prop.location} ${prop.city} ${prop.dorms} ${prop.price} ${categoryLabels[prop.category] || ''}`.toLowerCase();
+      const matchesCategory = activeFilter === 'all'
+        ? true
+        : activeFilter === 'usados'
+          ? Boolean(prop.isUsed)
+          : prop.category === activeFilter;
+      const conditionText = prop.isUsed ? 'imóvel usado usado seminovo' : 'lançamento novo';
+      const searchTarget = `${prop.title} ${prop.location} ${prop.city} ${prop.dorms} ${prop.price} ${categoryLabels[prop.category] || ''} ${conditionText}`.toLowerCase();
       const matchesSearch = !searchTerm || searchTarget.includes(searchTerm);
       return matchesCategory && matchesSearch;
     });
@@ -166,8 +171,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
       filtered.forEach(prop => {
         const catName = categoryLabels[prop.category] || prop.category;
-        const tagHtml = prop.tag 
-          ? `<span class="tag-status ${prop.tagClass || ''}">${prop.tag}</span>` 
+        const displayTag = prop.tag || (prop.isUsed ? 'Imóvel Usado' : '');
+        const tagHtml = displayTag 
+          ? `<span class="tag-status ${prop.tagClass || ''}">${displayTag}</span>` 
+          : '';
+        const usedBadgeHtml = prop.isUsed
+          ? `<span class="badge-usado-inline">Imóvel Usado</span>`
           : '';
 
         const whatsappMsg = prop.whatsappText 
@@ -196,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
           <div class="card-body">
             <h3 class="card-title">${prop.title}</h3>
-            <p class="card-location-sub">${prop.location} - ${prop.city || 'SP'}</p>
+            <p class="card-location-sub">${prop.location} - ${prop.city || 'SP'} ${usedBadgeHtml}</p>
             <div class="card-price-box">
               <span class="price-prefix">A partir de</span>
               <span class="price-value">${prop.price}</span>
@@ -254,6 +263,11 @@ document.addEventListener('DOMContentLoaded', () => {
     countEl('countCentro', 'centro-paulista');
     countEl('countBarueri', 'barueri');
     countEl('countOsasco', 'osasco');
+
+    const countUsadosEl = document.getElementById('countUsados');
+    if (countUsadosEl) {
+      countUsadosEl.textContent = allProperties.filter(p => Boolean(p.isUsed)).length;
+    }
 
     const metricTotal = document.getElementById('metricTotalProps');
     if (metricTotal) {
@@ -452,7 +466,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const price = document.getElementById('propPrice').value.trim();
       const dorms = document.getElementById('propDorms').value.trim();
       const area = document.getElementById('propArea').value.trim();
-      const tag = document.getElementById('propTag').value.trim() || 'Lançamento';
+      const isUsed = document.getElementById('propIsUsed').value === 'true';
+      const tag = document.getElementById('propTag').value.trim() || (isUsed ? 'Imóvel Usado' : 'Lançamento');
       const featuresRaw = document.getElementById('propFeatures').value.trim();
       const imageUrlInput = document.getElementById('propImageUrl').value.trim();
       const customWhatsapp = document.getElementById('propWhatsappText').value.trim();
@@ -464,6 +479,7 @@ document.addEventListener('DOMContentLoaded', () => {
         id: 'prop-' + Date.now(),
         title,
         category,
+        isUsed,
         location,
         city: 'São Paulo e Região',
         price,
@@ -537,6 +553,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('editPropPrice').value = prop.price;
     document.getElementById('editPropDorms').value = prop.dorms;
     document.getElementById('editPropArea').value = prop.area;
+    document.getElementById('editPropIsUsed').value = prop.isUsed ? 'true' : 'false';
     document.getElementById('editPropTag').value = prop.tag || '';
     document.getElementById('editPropFeatures').value = (prop.features || []).join(', ');
     document.getElementById('editPropWhatsappText').value = prop.whatsappText || '';
@@ -633,6 +650,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const price = document.getElementById('editPropPrice').value.trim();
       const dorms = document.getElementById('editPropDorms').value.trim();
       const area = document.getElementById('editPropArea').value.trim();
+      const isUsed = document.getElementById('editPropIsUsed').value === 'true';
       const tag = document.getElementById('editPropTag').value.trim();
       const featuresRaw = document.getElementById('editPropFeatures').value.trim();
       const urlImage = editPropImageUrl ? editPropImageUrl.value.trim() : '';
@@ -655,6 +673,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const updatedData = {
         title,
         category,
+        isUsed,
         location,
         price,
         dorms,
@@ -717,7 +736,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <img src="${prop.image || 'cartaofrente.jpeg'}" alt="${prop.title}" class="manage-prop-thumb" onerror="this.src='cartaofrente.jpeg'">
           <div>
             <div class="manage-prop-title">${prop.title}</div>
-            <div class="manage-prop-cat">${categoryLabels[prop.category] || prop.category} • ${prop.dorms}</div>
+            <div class="manage-prop-cat">${categoryLabels[prop.category] || prop.category} • ${prop.dorms}${prop.isUsed ? ' • Imóvel Usado' : ''}</div>
             <div class="manage-prop-price">${prop.price}</div>
           </div>
         </div>

@@ -662,6 +662,32 @@ h1, h2, h3, h4 {
   box-shadow: 0 4px 18px rgba(184, 134, 11, 0.35);
 }
 
+.filter-btn-usados {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-color: rgba(184, 134, 11, 0.45);
+  color: var(--gold-dark);
+  background: rgba(255, 250, 235, 0.92);
+}
+
+.filter-btn-usados.active {
+  color: #ffffff;
+  background: var(--gold-gradient-liquid);
+}
+
+.badge-usado-inline {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: rgba(184, 134, 11, 0.12);
+  color: var(--gold-dark);
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
 .search-actions-bar {
   display: flex;
   align-items: center;
