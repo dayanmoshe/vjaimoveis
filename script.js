@@ -157,7 +157,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let allProperties = [];
   let activeFilter = 'all';
-  let activeStatusFilter = 'all';
+  let activeStatusFilter = 'lancamento';
   let searchTerm = '';
 
   const lancamentosGrid = document.getElementById('lancamentosGrid');
@@ -358,15 +358,17 @@ document.addEventListener('DOMContentLoaded', () => {
     bindDynamicEffects();
   }
 
-  // Update counter badges on region buttons
+  // Update counter badges on region buttons (respecting activeStatusFilter)
   function updateCategoryCounts() {
     const totalCount = allProperties.length;
+    const statusFilteredProps = allProperties.filter(p => getPropertyStatus(p) === activeStatusFilter);
+
     const countEl = (id, cat) => {
       const el = document.getElementById(id);
       if (el) {
         el.textContent = cat === 'all' 
-          ? totalCount 
-          : allProperties.filter(p => p.category === cat).length;
+          ? statusFilteredProps.length 
+          : statusFilteredProps.filter(p => p.category === cat).length;
       }
     };
 
@@ -378,9 +380,6 @@ document.addEventListener('DOMContentLoaded', () => {
     countEl('countCentro', 'centro-paulista');
     countEl('countBarueri', 'barueri');
     countEl('countOsasco', 'osasco');
-
-    const countStatusAllEl = document.getElementById('countStatusAll');
-    if (countStatusAllEl) countStatusAllEl.textContent = totalCount;
 
     const countLancamentosEl = document.getElementById('countLancamentos');
     if (countLancamentosEl) {
@@ -425,6 +424,7 @@ document.addEventListener('DOMContentLoaded', () => {
       statusFilterButtons.forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       activeStatusFilter = btn.getAttribute('data-status-filter');
+      updateCategoryCounts();
       renderProperties();
     });
   });
@@ -439,11 +439,12 @@ document.addEventListener('DOMContentLoaded', () => {
   if (resetFilterBtn) {
     resetFilterBtn.addEventListener('click', () => {
       activeFilter = 'all';
-      activeStatusFilter = 'all';
+      activeStatusFilter = 'lancamento';
       searchTerm = '';
       if (propertySearch) propertySearch.value = '';
       filterButtons.forEach(b => b.classList.toggle('active', b.getAttribute('data-filter') === 'all'));
-      statusFilterButtons.forEach(b => b.classList.toggle('active', b.getAttribute('data-status-filter') === 'all'));
+      statusFilterButtons.forEach(b => b.classList.toggle('active', b.getAttribute('data-status-filter') === 'lancamento'));
+      updateCategoryCounts();
       renderProperties();
     });
   }
