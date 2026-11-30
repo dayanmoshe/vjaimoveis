@@ -420,8 +420,8 @@ h1, h2, h3, h4 {
    HERO SECTION
    ========================================================================== */
 .hero-section {
-  padding: 160px 0 90px;
-  min-height: 92vh;
+  padding: 80px 0 90px;
+  min-height: auto;
   display: flex;
   align-items: center;
   background: radial-gradient(circle at 80% 20%, rgba(251, 236, 194, 0.25) 0%, transparent 60%);
@@ -613,7 +613,7 @@ h1, h2, h3, h4 {
    LANÇAMENTOS SECTION (DYNAMIC CATALOG WITH REGIONAL TABS)
    ========================================================================== */
 .lancamentos-section {
-  padding: 70px 0 90px;
+  padding: 130px 0 90px;
   background: var(--bg-secondary);
 }
 
@@ -632,7 +632,11 @@ h1, h2, h3, h4 {
   justify-content: center;
 }
 
-.filter-btn {
+.filter-btn,
+.filter-status-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 10px 20px;
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(203, 213, 225, 0.8);
@@ -648,13 +652,15 @@ h1, h2, h3, h4 {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
 }
 
-.filter-btn:hover {
+.filter-btn:hover,
+.filter-status-btn:hover {
   border-color: var(--gold-primary);
   color: var(--text-primary);
   background: rgba(212, 175, 55, 0.08);
 }
 
-.filter-btn.active {
+.filter-btn.active,
+.filter-status-btn.active {
   background: var(--gold-gradient-liquid);
   color: #ffffff;
   border-color: transparent;
@@ -662,21 +668,25 @@ h1, h2, h3, h4 {
   box-shadow: 0 4px 18px rgba(184, 134, 11, 0.35);
 }
 
-.filter-btn-usados {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border-color: rgba(184, 134, 11, 0.45);
-  color: var(--gold-dark);
-  background: rgba(255, 250, 235, 0.92);
+.status-filter-tabs {
+  margin-top: -6px;
 }
 
-.filter-btn-usados.active {
+.filter-status-btn {
+  padding: 8px 18px;
+  font-size: 0.84rem;
+  border-color: rgba(184, 134, 11, 0.35);
+  background: rgba(255, 250, 235, 0.78);
+  color: var(--gold-dark);
+}
+
+.filter-status-btn.active {
   color: #ffffff;
   background: var(--gold-gradient-liquid);
 }
 
-.badge-usado-inline {
+.badge-usado-inline,
+.badge-status-inline {
   display: inline-block;
   padding: 2px 8px;
   border-radius: var(--radius-full);
@@ -686,6 +696,40 @@ h1, h2, h3, h4 {
   font-weight: 700;
   margin-left: 4px;
   vertical-align: middle;
+}
+
+.badge-status-pronto,
+.badge-status-usado {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+
+.badge-status-lancamento {
+  background: rgba(212, 175, 55, 0.16);
+  color: #92670a;
+}
+
+.cloud-sync-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.cloud-sync-online {
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.cloud-sync-offline {
+  background: rgba(245, 158, 11, 0.12);
+  color: #92400e;
+  border: 1px solid rgba(245, 158, 11, 0.35);
 }
 
 .search-actions-bar {

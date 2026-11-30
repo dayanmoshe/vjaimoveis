@@ -49,13 +49,13 @@
       </a>
 
       <ul class="nav-menu" id="navMenu">
-        <li><a href="#home" class="nav-link active">Início</a></li>
-        <li><a href="#lancamentos" class="nav-link">Catálogo</a></li>
+        <li><a href="#lancamentos" class="nav-link active">Catálogo</a></li>
         <li><a href="#sobre" class="nav-link">Sobre Nós</a></li>
         <li><a href="#servicos" class="nav-link">Serviços</a></li>
         <li><a href="#diferenciais" class="nav-link">Diferenciais</a></li>
         <li><a href="#localizacao" class="nav-link">Localização</a></li>
         <li><a href="#contato" class="nav-link">Contato</a></li>
+        <li><a href="#home" class="nav-link">Apresentação</a></li>
       </ul>
 
       <div class="nav-actions">
@@ -75,110 +75,6 @@
       </div>
     </nav>
   </header>
-
-  <!-- Hero Section -->
-  <section id="home" class="hero-section">
-    <div class="container hero-container">
-      <div class="hero-content">
-        <div class="glass-badge hero-pill">
-          <span class="pill-dot"></span>
-          <span class="pill-text">Av. Paulista • São Paulo, Barueri & Osasco</span>
-        </div>
-        
-        <h1 class="hero-title">
-          Mais do que vender imóveis, realizamos <span class="gold-gradient-text">Conquistas</span>.
-        </h1>
-        
-        <p class="hero-description">
-          A <strong>VJA Imóveis</strong> é especializada em lançamentos imobiliários, apartamentos na planta e oportunidades do programa <em>Minha Casa Minha Vida</em> em todas as regiões de São Paulo, Barueri e Osasco. Oferecemos assessoria consultiva, transparência e condições facilitadas em cada etapa da sua compra.
-        </p>
-
-        <div class="hero-buttons">
-          <a href="#lancamentos" class="btn btn-gold-liquid btn-lg">
-            <i class="fa-solid fa-city"></i>
-            <span>Ver Catálogo Completo</span>
-          </a>
-          <a href="https://wa.me/5511932774040?text=Ol%C3%A1%21%20Visitei%20o%20site%20da%20VJA%20Im%C3%B3veis%20e%20quero%20conhecer%20os%20lan%C3%A7amentos." target="_blank" class="btn btn-glass btn-lg">
-            <i class="fa-brands fa-whatsapp"></i>
-            <span>Falar com Stephany</span>
-          </a>
-        </div>
-
-        <!-- Trust Badges -->
-        <div class="hero-trust">
-          <div class="trust-item">
-            <i class="fa-solid fa-shield-halved"></i>
-            <div>
-              <strong>CRECI 55121-J</strong>
-              <span>Segurança & Rigor</span>
-            </div>
-          </div>
-          <div class="trust-divider"></div>
-          <div class="trust-item">
-            <i class="fa-solid fa-location-dot"></i>
-            <div>
-              <strong>Av. Paulista, 1471</strong>
-              <span>Conjunto 1110 - SP</span>
-            </div>
-          </div>
-          <div class="trust-divider"></div>
-          <div class="trust-item">
-            <i class="fa-solid fa-key"></i>
-            <div>
-              <strong>Entrada Facilitada</strong>
-              <span>Financiamento & FGTS</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Hero Visual Showcase (3D Glass Card) -->
-      <div class="hero-visual">
-        <div class="liquid-card hero-glass-card" data-tilt>
-          <div class="card-glass-specular"></div>
-          <div class="hero-card-img-wrapper">
-            <img src="cartaofrente.jpeg" alt="VJA Negócios Imobiliários - Logotipo Oficial" class="hero-card-img">
-          </div>
-          <div class="hero-card-footer">
-            <div class="gold-seal">
-              <i class="fa-solid fa-award"></i>
-            </div>
-            <div>
-              <h4>VJA Negócios Imobiliários Ltda.</h4>
-              <p>Valorizando jornadas e Aspirações • CRECI 55121-J</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Metrics Bar -->
-  <section class="metrics-section">
-    <div class="container">
-      <div class="liquid-card metrics-card">
-        <div class="metric-item">
-          <span class="metric-number" id="metricTotalProps">15+</span>
-          <span class="metric-label">Imóveis no Catálogo</span>
-        </div>
-        <div class="metric-divider"></div>
-        <div class="metric-item">
-          <span class="metric-number">7 Regiões</span>
-          <span class="metric-label">ZN, ZS, ZL, ZO, Centro, Barueri, Osasco</span>
-        </div>
-        <div class="metric-divider"></div>
-        <div class="metric-item">
-          <span class="metric-number">MCMV & Médio Padrão</span>
-          <span class="metric-label">Condições de Entrada Facilitadas</span>
-        </div>
-        <div class="metric-divider"></div>
-        <div class="metric-item">
-          <span class="metric-number">100%</span>
-          <span class="metric-label">Assessoria Jurídica e Bancária</span>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <!-- LANÇAMENTOS IMOBILIÁRIOS / CATÁLOGO DINÂMICO -->
   <section id="lancamentos" class="section lancamentos-section">
@@ -207,7 +103,12 @@
           <button class="filter-btn" data-filter="centro-paulista">Centro & Paulista (<span id="countCentro">0</span>)</button>
           <button class="filter-btn" data-filter="barueri">Barueri (<span id="countBarueri">0</span>)</button>
           <button class="filter-btn" data-filter="osasco">Osasco (<span id="countOsasco">0</span>)</button>
-          <button class="filter-btn filter-btn-usados" data-filter="usados"><i class="fa-solid fa-house-chimney"></i> Imóveis Usados (<span id="countUsados">0</span>)</button>
+        </div>
+
+        <div class="filter-tabs status-filter-tabs" id="statusFilterTabs">
+          <button class="filter-status-btn active" data-status-filter="all">Todos os Tipos (<span id="countStatusAll">0</span>)</button>
+          <button class="filter-status-btn" data-status-filter="lancamento"><i class="fa-solid fa-rocket"></i> Lançamentos (<span id="countLancamentos">0</span>)</button>
+          <button class="filter-status-btn" data-status-filter="pronto"><i class="fa-solid fa-key"></i> Imóveis Prontos (<span id="countProntos">0</span>)</button>
         </div>
 
         <div class="search-actions-bar">
@@ -646,6 +547,110 @@
     </div>
   </section>
 
+  <!-- Apresentação & Dados do Site (Movido para o fim da página para priorizar os imóveis no topo) -->
+  <section id="home" class="hero-section">
+    <div class="container hero-container">
+      <div class="hero-content">
+        <div class="glass-badge hero-pill">
+          <span class="pill-dot"></span>
+          <span class="pill-text">Av. Paulista • São Paulo, Barueri & Osasco</span>
+        </div>
+        
+        <h1 class="hero-title">
+          Mais do que vender imóveis, realizamos <span class="gold-gradient-text">Conquistas</span>.
+        </h1>
+        
+        <p class="hero-description">
+          A <strong>VJA Imóveis</strong> é especializada em lançamentos imobiliários, apartamentos na planta e oportunidades do programa <em>Minha Casa Minha Vida</em> em todas as regiões de São Paulo, Barueri e Osasco. Oferecemos assessoria consultiva, transparência e condições facilitadas em cada etapa da sua compra.
+        </p>
+
+        <div class="hero-buttons">
+          <a href="#lancamentos" class="btn btn-gold-liquid btn-lg">
+            <i class="fa-solid fa-city"></i>
+            <span>Ver Catálogo Completo</span>
+          </a>
+          <a href="https://wa.me/5511932774040?text=Ol%C3%A1%21%20Visitei%20o%20site%20da%20VJA%20Im%C3%B3veis%20e%20quero%20conhecer%20os%20lan%C3%A7amentos." target="_blank" class="btn btn-glass btn-lg">
+            <i class="fa-brands fa-whatsapp"></i>
+            <span>Falar com Stephany</span>
+          </a>
+        </div>
+
+        <!-- Trust Badges -->
+        <div class="hero-trust">
+          <div class="trust-item">
+            <i class="fa-solid fa-shield-halved"></i>
+            <div>
+              <strong>CRECI 55121-J</strong>
+              <span>Segurança & Rigor</span>
+            </div>
+          </div>
+          <div class="trust-divider"></div>
+          <div class="trust-item">
+            <i class="fa-solid fa-location-dot"></i>
+            <div>
+              <strong>Av. Paulista, 1471</strong>
+              <span>Conjunto 1110 - SP</span>
+            </div>
+          </div>
+          <div class="trust-divider"></div>
+          <div class="trust-item">
+            <i class="fa-solid fa-key"></i>
+            <div>
+              <strong>Entrada Facilitada</strong>
+              <span>Financiamento & FGTS</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero Visual Showcase (3D Glass Card) -->
+      <div class="hero-visual">
+        <div class="liquid-card hero-glass-card" data-tilt>
+          <div class="card-glass-specular"></div>
+          <div class="hero-card-img-wrapper">
+            <img src="cartaofrente.jpeg" alt="VJA Negócios Imobiliários - Logotipo Oficial" class="hero-card-img">
+          </div>
+          <div class="hero-card-footer">
+            <div class="gold-seal">
+              <i class="fa-solid fa-award"></i>
+            </div>
+            <div>
+              <h4>VJA Negócios Imobiliários Ltda.</h4>
+              <p>Valorizando jornadas e Aspirações • CRECI 55121-J</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Metrics Bar -->
+  <section class="metrics-section">
+    <div class="container">
+      <div class="liquid-card metrics-card">
+        <div class="metric-item">
+          <span class="metric-number" id="metricTotalProps">15+</span>
+          <span class="metric-label">Imóveis no Catálogo</span>
+        </div>
+        <div class="metric-divider"></div>
+        <div class="metric-item">
+          <span class="metric-number">7 Regiões</span>
+          <span class="metric-label">ZN, ZS, ZL, ZO, Centro, Barueri, Osasco</span>
+        </div>
+        <div class="metric-divider"></div>
+        <div class="metric-item">
+          <span class="metric-number">MCMV & Médio Padrão</span>
+          <span class="metric-label">Condições de Entrada Facilitadas</span>
+        </div>
+        <div class="metric-divider"></div>
+        <div class="metric-item">
+          <span class="metric-number">100%</span>
+          <span class="metric-label">Assessoria Jurídica e Bancária</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Footer -->
   <footer class="footer">
     <div class="container footer-container">
@@ -746,6 +751,11 @@
           </button>
         </div>
 
+        <div id="cloudSyncBanner" class="cloud-sync-banner cloud-sync-offline">
+          <i class="fa-solid fa-cloud"></i>
+          <span id="cloudSyncText">Verificando conexão com a nuvem...</span>
+        </div>
+
         <!-- Abas do Painel -->
         <div class="admin-tabs">
           <button class="admin-tab-btn active" data-tab="addTab">
@@ -806,10 +816,10 @@
 
             <div class="form-row-2">
               <div class="form-group">
-                <label for="propIsUsed">Condição do Imóvel *</label>
-                <select id="propIsUsed" required>
-                  <option value="false">Lançamento / Imóvel Novo</option>
-                  <option value="true">Imóvel Usado</option>
+                <label for="propStatus">Classificação do Imóvel *</label>
+                <select id="propStatus" required>
+                  <option value="lancamento">Lançamento</option>
+                  <option value="pronto">Imóvel Pronto</option>
                 </select>
               </div>
               <div class="form-group">
@@ -957,10 +967,10 @@
 
             <div class="form-row-2">
               <div class="form-group">
-                <label for="editPropIsUsed">Condição do Imóvel *</label>
-                <select id="editPropIsUsed" required>
-                  <option value="false">Lançamento / Imóvel Novo</option>
-                  <option value="true">Imóvel Usado</option>
+                <label for="editPropStatus">Classificação do Imóvel *</label>
+                <select id="editPropStatus" required>
+                  <option value="lancamento">Lançamento</option>
+                  <option value="pronto">Imóvel Pronto</option>
                 </select>
               </div>
               <div class="form-group">
@@ -989,6 +999,10 @@
 
     </div>
   </div>
+
+  <!-- Firebase Cloud Sync (Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <!-- JavaScript -->
   <script src="script.js"></script>

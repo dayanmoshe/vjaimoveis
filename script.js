@@ -92,10 +92,72 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ========================================================================
-  // 3. Properties State Management (JSON + Edits + LocalStorage)
   // ========================================================================
+  // 3. Cloud Sync (Firebase Firestore) & Properties State Management
+  // ========================================================================
+  // Cole aqui as credenciais do seu projeto Firebase (Firestore) para sincronizar em nuvem:
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyA76-x37Voe1quZDgHdndYcaCPBmJpsacE",
+    authDomain: "vjaimoveis-a690a.firebaseapp.com",
+    projectId: "vjaimoveis-a690a",
+    storageBucket: "vjaimoveis-a690a.firebasestorage.app",
+    messagingSenderId: "177366883680",
+    appId: "1:177366883680:web:80a7b947fe4344b4155205"
+  };
+
+  let cloudDb = null;
+  let isCloudEnabled = false;
+  const CLOUD_COLLECTION = 'vja_properties';
+
+  function initCloudDB() {
+    try {
+      if (
+        typeof firebase !== 'undefined' &&
+        FIREBASE_CONFIG.apiKey &&
+        FIREBASE_CONFIG.projectId
+      ) {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        cloudDb = firebase.firestore();
+        isCloudEnabled = true;
+      }
+    } catch (err) {
+      console.error('Erro ao inicializar Firebase Cloud:', err);
+      isCloudEnabled = false;
+    }
+    updateCloudBanner();
+  }
+
+  function updateCloudBanner() {
+    const banner = document.getElementById('cloudSyncBanner');
+    const text = document.getElementById('cloudSyncText');
+    if (!banner || !text) return;
+
+    if (isCloudEnabled) {
+      banner.className = 'cloud-sync-banner cloud-sync-online';
+      text.textContent = 'Nuvem conectada (Firebase): todas as alterações e fotos são visíveis globalmente em qualquer dispositivo.';
+    } else {
+      banner.className = 'cloud-sync-banner cloud-sync-offline';
+      text.textContent = 'Modo local: preencha FIREBASE_CONFIG no script.js para sincronizar fotos e imóveis na nuvem para todos os dispositivos.';
+    }
+  }
+
+  async function savePropertyToCloud(propData) {
+    if (!isCloudEnabled || !cloudDb) return false;
+    await cloudDb.collection(CLOUD_COLLECTION).doc(propData.id).set(propData, { merge: true });
+    return true;
+  }
+
+  async function deletePropertyFromCloud(propId) {
+    if (!isCloudEnabled || !cloudDb) return false;
+    await cloudDb.collection(CLOUD_COLLECTION).doc(propId).delete();
+    return true;
+  }
+
   let allProperties = [];
   let activeFilter = 'all';
+  let activeStatusFilter = 'all';
   let searchTerm = '';
 
   const lancamentosGrid = document.getElementById('lancamentosGrid');
@@ -112,18 +174,68 @@ document.addEventListener('DOMContentLoaded', () => {
     'osasco': 'Osasco'
   };
 
+  // Human-readable labels for property classification (status)
+  const statusLabels = {
+    'lancamento': 'Lançamento',
+    'pronto': 'Imóvel Pronto'
+  };
+
+  function getPropertyStatus(prop) {
+    if (prop.status === 'pronto' || prop.status === 'usado' || prop.isUsed) {
+      return 'pronto';
+    }
+    return 'lancamento';
+  }
+
   async function initProperties() {
+    initCloudDB();
+
     try {
       // 1. Fetch base properties from properties.json
       const res = await fetch('properties.json');
       const baseProperties = await res.json();
 
-      // 2. Check for locally added/modified properties in localStorage
+      // 2. If Firebase Cloud is configured, load from Firestore (single source of truth worldwide)
+      if (isCloudEnabled && cloudDb) {
+        try {
+          const snapshot = await cloudDb.collection(CLOUD_COLLECTION).get();
+          if (snapshot.empty) {
+            // Seed Firestore on first run with baseProperties
+            const batch = cloudDb.batch();
+            baseProperties.forEach((prop, idx) => {
+              const seeded = { ...prop, status: getPropertyStatus(prop), sortOrder: idx };
+              batch.set(cloudDb.collection(CLOUD_COLLECTION).doc(prop.id), seeded);
+            });
+            await batch.commit();
+            allProperties = baseProperties.map((p, idx) => ({ ...p, status: getPropertyStatus(p), sortOrder: idx }));
+          } else {
+            const cloudList = [];
+            snapshot.forEach(doc => {
+              cloudList.push(doc.data());
+            });
+            cloudList.sort((a, b) => {
+              if (a.updatedAt && b.updatedAt) return b.updatedAt - a.updatedAt;
+              if (a.updatedAt) return -1;
+              if (b.updatedAt) return 1;
+              return (a.sortOrder ?? 999) - (b.sortOrder ?? 999);
+            });
+            allProperties = cloudList;
+          }
+
+          renderProperties();
+          updateCategoryCounts();
+          renderManageList();
+          return;
+        } catch (cloudErr) {
+          console.error('Falha ao ler da nuvem, usando catálogo local:', cloudErr);
+        }
+      }
+
+      // 3. Fallback local (properties.json + localStorage)
       const localCustom = JSON.parse(localStorage.getItem('vja_custom_properties') || '[]');
       const deletedIds = JSON.parse(localStorage.getItem('vja_deleted_properties') || '[]');
       const editedMap = JSON.parse(localStorage.getItem('vja_edited_properties') || '{}');
 
-      // Helper to apply user edits (including updated photos)
       const applyEdits = (prop) => {
         if (editedMap[prop.id]) {
           return { ...prop, ...editedMap[prop.id] };
@@ -131,7 +243,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return prop;
       };
 
-      // Combine base with custom, filter deleted, and apply any edits
       const combined = [...baseProperties, ...localCustom]
         .filter(p => !deletedIds.includes(p.id))
         .map(applyEdits);
@@ -153,15 +264,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const isAdmin = sessionStorage.getItem('vja_admin_logged') === 'true';
 
     const filtered = allProperties.filter(prop => {
+      const propStatus = getPropertyStatus(prop);
       const matchesCategory = activeFilter === 'all'
         ? true
-        : activeFilter === 'usados'
-          ? Boolean(prop.isUsed)
-          : prop.category === activeFilter;
-      const conditionText = prop.isUsed ? 'imóvel usado usado seminovo' : 'lançamento novo';
+        : prop.category === activeFilter;
+      const matchesStatus = activeStatusFilter === 'all'
+        ? true
+        : propStatus === activeStatusFilter;
+      const conditionText = propStatus === 'pronto'
+        ? 'imóvel pronto pronto para morar usado seminovo'
+        : 'lançamento novo na planta';
       const searchTarget = `${prop.title} ${prop.location} ${prop.city} ${prop.dorms} ${prop.price} ${categoryLabels[prop.category] || ''} ${conditionText}`.toLowerCase();
       const matchesSearch = !searchTerm || searchTarget.includes(searchTerm);
-      return matchesCategory && matchesSearch;
+      return matchesCategory && matchesStatus && matchesSearch;
     });
 
     if (filtered.length === 0) {
@@ -171,13 +286,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
       filtered.forEach(prop => {
         const catName = categoryLabels[prop.category] || prop.category;
-        const displayTag = prop.tag || (prop.isUsed ? 'Imóvel Usado' : '');
+        const propStatus = getPropertyStatus(prop);
+        const statusLabel = statusLabels[propStatus] || 'Lançamento';
+        const displayTag = prop.tag || statusLabel;
         const tagHtml = displayTag 
           ? `<span class="tag-status ${prop.tagClass || ''}">${displayTag}</span>` 
           : '';
-        const usedBadgeHtml = prop.isUsed
-          ? `<span class="badge-usado-inline">Imóvel Usado</span>`
-          : '';
+        const statusBadgeHtml = `<span class="badge-status-inline badge-status-${propStatus}">${statusLabel}</span>`;
 
         const whatsappMsg = prop.whatsappText 
           ? encodeURIComponent(prop.whatsappText) 
@@ -205,7 +320,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
           <div class="card-body">
             <h3 class="card-title">${prop.title}</h3>
-            <p class="card-location-sub">${prop.location} - ${prop.city || 'SP'} ${usedBadgeHtml}</p>
+            <p class="card-location-sub">${prop.location} - ${prop.city || 'SP'} ${statusBadgeHtml}</p>
             <div class="card-price-box">
               <span class="price-prefix">A partir de</span>
               <span class="price-value">${prop.price}</span>
@@ -264,9 +379,17 @@ document.addEventListener('DOMContentLoaded', () => {
     countEl('countBarueri', 'barueri');
     countEl('countOsasco', 'osasco');
 
-    const countUsadosEl = document.getElementById('countUsados');
-    if (countUsadosEl) {
-      countUsadosEl.textContent = allProperties.filter(p => Boolean(p.isUsed)).length;
+    const countStatusAllEl = document.getElementById('countStatusAll');
+    if (countStatusAllEl) countStatusAllEl.textContent = totalCount;
+
+    const countLancamentosEl = document.getElementById('countLancamentos');
+    if (countLancamentosEl) {
+      countLancamentosEl.textContent = allProperties.filter(p => getPropertyStatus(p) === 'lancamento').length;
+    }
+
+    const countProntosEl = document.getElementById('countProntos');
+    if (countProntosEl) {
+      countProntosEl.textContent = allProperties.filter(p => getPropertyStatus(p) === 'pronto').length;
     }
 
     const metricTotal = document.getElementById('metricTotalProps');
@@ -284,6 +407,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 4. Filtering Tabs & Search Input
   // ========================================================================
   const filterButtons = document.querySelectorAll('.filter-btn');
+  const statusFilterButtons = document.querySelectorAll('.filter-status-btn');
   const propertySearch = document.getElementById('propertySearch');
   const resetFilterBtn = document.getElementById('resetFilterBtn');
 
@@ -292,6 +416,15 @@ document.addEventListener('DOMContentLoaded', () => {
       filterButtons.forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       activeFilter = btn.getAttribute('data-filter');
+      renderProperties();
+    });
+  });
+
+  statusFilterButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      statusFilterButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeStatusFilter = btn.getAttribute('data-status-filter');
       renderProperties();
     });
   });
@@ -306,9 +439,11 @@ document.addEventListener('DOMContentLoaded', () => {
   if (resetFilterBtn) {
     resetFilterBtn.addEventListener('click', () => {
       activeFilter = 'all';
+      activeStatusFilter = 'all';
       searchTerm = '';
       if (propertySearch) propertySearch.value = '';
       filterButtons.forEach(b => b.classList.toggle('active', b.getAttribute('data-filter') === 'all'));
+      statusFilterButtons.forEach(b => b.classList.toggle('active', b.getAttribute('data-status-filter') === 'all'));
       renderProperties();
     });
   }
@@ -457,7 +592,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const newPropertyForm = document.getElementById('newPropertyForm');
   if (newPropertyForm) {
-    newPropertyForm.addEventListener('submit', (e) => {
+    newPropertyForm.addEventListener('submit', async (e) => {
       e.preventDefault();
 
       const title = document.getElementById('propTitle').value.trim();
@@ -466,8 +601,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const price = document.getElementById('propPrice').value.trim();
       const dorms = document.getElementById('propDorms').value.trim();
       const area = document.getElementById('propArea').value.trim();
-      const isUsed = document.getElementById('propIsUsed').value === 'true';
-      const tag = document.getElementById('propTag').value.trim() || (isUsed ? 'Imóvel Usado' : 'Lançamento');
+      const status = document.getElementById('propStatus').value;
+      const isUsed = status === 'pronto';
+      const tag = document.getElementById('propTag').value.trim() || statusLabels[status] || 'Lançamento';
       const featuresRaw = document.getElementById('propFeatures').value.trim();
       const imageUrlInput = document.getElementById('propImageUrl').value.trim();
       const customWhatsapp = document.getElementById('propWhatsappText').value.trim();
@@ -479,6 +615,7 @@ document.addEventListener('DOMContentLoaded', () => {
         id: 'prop-' + Date.now(),
         title,
         category,
+        status,
         isUsed,
         location,
         city: 'São Paulo e Região',
@@ -489,13 +626,26 @@ document.addEventListener('DOMContentLoaded', () => {
         tag,
         tagClass: 'tag-destaque',
         image,
+        updatedAt: Date.now(),
         whatsappText: customWhatsapp || `Olá! Tenho interesse no imóvel ${title} que vi no site da VJA Imóveis.`
       };
 
-      // Save to local storage custom list
-      const currentCustom = JSON.parse(localStorage.getItem('vja_custom_properties') || '[]');
-      currentCustom.unshift(newProp);
-      localStorage.setItem('vja_custom_properties', JSON.stringify(currentCustom));
+      let savedCloud = false;
+      if (isCloudEnabled) {
+        try {
+          savedCloud = await savePropertyToCloud(newProp);
+        } catch (cloudErr) {
+          console.error('Erro ao salvar na nuvem:', cloudErr);
+          alert('⚠️ Não foi possível salvar na nuvem. Verifique sua conexão ou as regras do Firestore.');
+          return;
+        }
+      }
+
+      if (!savedCloud) {
+        const currentCustom = JSON.parse(localStorage.getItem('vja_custom_properties') || '[]');
+        currentCustom.unshift(newProp);
+        localStorage.setItem('vja_custom_properties', JSON.stringify(currentCustom));
+      }
 
       // Add to runtime properties
       allProperties.unshift(newProp);
@@ -509,7 +659,10 @@ document.addEventListener('DOMContentLoaded', () => {
       newPropertyForm.reset();
       if (btnRemovePreview) btnRemovePreview.click();
 
-      alert(`✅ Imóvel "${title}" cadastrado com sucesso na região ${categoryLabels[category]}!`);
+      alert(savedCloud
+        ? `☁️ Imóvel "${title}" (${statusLabels[status] || status}) publicado na nuvem! Já está visível para todos os dispositivos.`
+        : `✅ Imóvel "${title}" (${statusLabels[status] || status}) salvo localmente na região ${categoryLabels[category]}!`
+      );
       switchAdminTab('manageTab');
     });
   }
@@ -553,7 +706,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('editPropPrice').value = prop.price;
     document.getElementById('editPropDorms').value = prop.dorms;
     document.getElementById('editPropArea').value = prop.area;
-    document.getElementById('editPropIsUsed').value = prop.isUsed ? 'true' : 'false';
+    document.getElementById('editPropStatus').value = getPropertyStatus(prop);
     document.getElementById('editPropTag').value = prop.tag || '';
     document.getElementById('editPropFeatures').value = (prop.features || []).join(', ');
     document.getElementById('editPropWhatsappText').value = prop.whatsappText || '';
@@ -633,7 +786,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Submissão do formulário de edição
   if (editPropertyForm) {
-    editPropertyForm.addEventListener('submit', (e) => {
+    editPropertyForm.addEventListener('submit', async (e) => {
       e.preventDefault();
 
       const id = document.getElementById('editPropId').value;
@@ -650,7 +803,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const price = document.getElementById('editPropPrice').value.trim();
       const dorms = document.getElementById('editPropDorms').value.trim();
       const area = document.getElementById('editPropArea').value.trim();
-      const isUsed = document.getElementById('editPropIsUsed').value === 'true';
+      const status = document.getElementById('editPropStatus').value;
+      const isUsed = status === 'pronto';
       const tag = document.getElementById('editPropTag').value.trim();
       const featuresRaw = document.getElementById('editPropFeatures').value.trim();
       const urlImage = editPropImageUrl ? editPropImageUrl.value.trim() : '';
@@ -673,6 +827,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const updatedData = {
         title,
         category,
+        status,
         isUsed,
         location,
         price,
@@ -681,41 +836,60 @@ document.addEventListener('DOMContentLoaded', () => {
         tag,
         features,
         image: finalImage,
+        updatedAt: Date.now(),
         whatsappText: whatsappText || `Olá! Tenho interesse no imóvel ${title} que vi no site da VJA Imóveis.`
       };
 
-      // Salva no localStorage com tratamento de erro de cota (sem duplicar imagem base64)
-      try {
-        let customProps = JSON.parse(localStorage.getItem('vja_custom_properties') || '[]');
-        const customIdx = customProps.findIndex(p => p.id === id);
-        const editedMap = JSON.parse(localStorage.getItem('vja_edited_properties') || '{}');
+      const mergedProp = { ...existingProp, ...updatedData };
 
-        if (customIdx !== -1) {
-          customProps[customIdx] = { ...customProps[customIdx], ...updatedData };
-          localStorage.setItem('vja_custom_properties', JSON.stringify(customProps));
-          if (editedMap[id]) {
-            delete editedMap[id];
+      let savedCloud = false;
+      if (isCloudEnabled) {
+        try {
+          savedCloud = await savePropertyToCloud(mergedProp);
+        } catch (cloudErr) {
+          console.error('Erro ao atualizar na nuvem:', cloudErr);
+          alert('⚠️ Não foi possível salvar a alteração na nuvem. Verifique sua conexão ou o tamanho da imagem.');
+          return;
+        }
+      }
+
+      if (!savedCloud) {
+        // Salva no localStorage com tratamento de erro de cota
+        try {
+          let customProps = JSON.parse(localStorage.getItem('vja_custom_properties') || '[]');
+          const customIdx = customProps.findIndex(p => p.id === id);
+          const editedMap = JSON.parse(localStorage.getItem('vja_edited_properties') || '{}');
+
+          if (customIdx !== -1) {
+            customProps[customIdx] = { ...customProps[customIdx], ...updatedData };
+            localStorage.setItem('vja_custom_properties', JSON.stringify(customProps));
+            if (editedMap[id]) {
+              delete editedMap[id];
+              localStorage.setItem('vja_edited_properties', JSON.stringify(editedMap));
+            }
+          } else {
+            editedMap[id] = { ...(editedMap[id] || {}), ...updatedData };
             localStorage.setItem('vja_edited_properties', JSON.stringify(editedMap));
           }
-        } else {
-          editedMap[id] = { ...(editedMap[id] || {}), ...updatedData };
-          localStorage.setItem('vja_edited_properties', JSON.stringify(editedMap));
+        } catch (storageErr) {
+          alert('Não foi possível salvar a foto: o armazenamento local do navegador atingiu o limite. Tente uma imagem menor ou remova fotos antigas.');
+          console.error('Erro ao salvar no localStorage:', storageErr);
+          return;
         }
-      } catch (storageErr) {
-        alert('Não foi possível salvar a foto: o armazenamento local do navegador atingiu o limite. Tente uma imagem menor ou remova fotos antigas.');
-        console.error('Erro ao salvar no localStorage:', storageErr);
-        return;
       }
 
       // Atualiza no array em memória
-      allProperties[propIndex] = { ...existingProp, ...updatedData };
+      allProperties[propIndex] = mergedProp;
 
       // Re-renderiza o site completo
       renderProperties();
       updateCategoryCounts();
       renderManageList();
 
-      alert(`✅ Imóvel "${title}" e foto atualizados com sucesso no catálogo!`);
+      alert(savedCloud
+        ? `☁️ Imóvel "${title}" e foto atualizados na nuvem! Todos os dispositivos já podem visualizar.`
+        : `✅ Imóvel "${title}" e foto atualizados localmente no catálogo!`
+      );
       switchAdminTab('manageTab');
     });
   }
@@ -729,6 +903,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     list.innerHTML = '';
     allProperties.forEach(prop => {
+      const propStatus = getPropertyStatus(prop);
       const item = document.createElement('div');
       item.className = 'manage-prop-item';
       item.innerHTML = `
@@ -736,7 +911,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <img src="${prop.image || 'cartaofrente.jpeg'}" alt="${prop.title}" class="manage-prop-thumb" onerror="this.src='cartaofrente.jpeg'">
           <div>
             <div class="manage-prop-title">${prop.title}</div>
-            <div class="manage-prop-cat">${categoryLabels[prop.category] || prop.category} • ${prop.dorms}${prop.isUsed ? ' • Imóvel Usado' : ''}</div>
+            <div class="manage-prop-cat">${categoryLabels[prop.category] || prop.category} • ${statusLabels[propStatus]} • ${prop.dorms}</div>
             <div class="manage-prop-price">${prop.price}</div>
           </div>
         </div>
@@ -764,10 +939,20 @@ document.addEventListener('DOMContentLoaded', () => {
     // Eventos dos botões Remover
     const deleteBtns = list.querySelectorAll('.btn-delete-prop');
     deleteBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const id = btn.getAttribute('data-id');
         const propToDelete = allProperties.find(p => p.id === id);
         if (confirm(`Deseja realmente remover o imóvel "${propToDelete ? propToDelete.title : 'selecionado'}" do catálogo?`)) {
+          if (isCloudEnabled) {
+            try {
+              await deletePropertyFromCloud(id);
+            } catch (cloudErr) {
+              console.error('Erro ao remover da nuvem:', cloudErr);
+              alert('⚠️ Não foi possível remover o imóvel da nuvem.');
+              return;
+            }
+          }
+
           // Remove da lista em memória
           allProperties = allProperties.filter(p => p.id !== id);
 
